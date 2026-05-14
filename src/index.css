@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: #fff8e7;
+  }
+}
+
+@layer components {
+  .button-primary {
+    @apply inline-flex items-center gap-2 border-4 border-ink bg-punch px-5 py-3 font-display text-2xl uppercase leading-none text-white shadow-brutal transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-70;
+  }
+
+  .button-plain {
+    @apply inline-flex items-center gap-2 border-4 border-ink bg-white px-5 py-3 font-display text-2xl uppercase leading-none shadow-brutal-sm transition-transform hover:-translate-y-0.5;
+  }
+
+  .icon-button {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center border-4 border-ink bg-white shadow-brutal-sm transition-transform hover:-translate-y-0.5;
+  }
+
+  .field {
+    @apply w-full border-4 border-ink bg-white px-3 py-3 font-bold shadow-brutal-sm outline-none focus:ring-4 focus:ring-pool;
+  }
+}
+
+.paper-grid {
+  background-image:
+    linear-gradient(#111111 1px, transparent 1px),
+    linear-gradient(90deg, #111111 1px, transparent 1px);
+  background-size: 28px 28px;
+}
