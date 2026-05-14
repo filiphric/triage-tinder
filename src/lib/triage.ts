@@ -11,7 +11,12 @@ export function getNextTriagePair(issues: TriageIssue[]): TriagePair | null {
   const byScore = new Map<number, TriageIssue[]>();
 
   for (const issue of issues) {
-    byScore.set(issue.score, [...(byScore.get(issue.score) ?? []), issue]);
+    const group = byScore.get(issue.score);
+    if (group) {
+      group.push(issue);
+    } else {
+      byScore.set(issue.score, [issue]);
+    }
   }
 
   const tiedGroups = [...byScore.entries()]

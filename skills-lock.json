@@ -13,6 +13,12 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "computedHash": "063a0e6448123cd359ad0044cc46b0e490cc7964d45ef4bb9fd842bd2ffbca67"
     },
+    "qodo-pr-resolver": {
+      "source": "qodo-ai/qodo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/qodo-pr-resolver/SKILL.md",
+      "computedHash": "4a0f0c1cae985263f482de5fe7a5252c42c641e1d4b602b13fc35d0dc34d6cf2"
+    },
     "tdd": {
       "source": "mattpocock/skills",
       "sourceType": "github",

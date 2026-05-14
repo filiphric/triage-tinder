@@ -17,7 +17,7 @@ type Mode = "list" | "triage";
 
 type TriageSession = {
   issues: TriageIssue[];
-  pair: TriagePair;
+  pair: TriagePair | null;
 };
 
 const priorityStyles = [
@@ -77,23 +77,24 @@ export default function App() {
     const sessionIssues = selectedIssues.map(toTriageIssue);
     const pair = getNextTriagePair(sessionIssues);
 
+    setTriage({ issues: sessionIssues, pair });
+    setMode("triage");
+
     if (!pair) {
       await persistCompletedTriage(sessionIssues);
       return;
     }
-
-    setTriage({ issues: sessionIssues, pair });
-    setMode("triage");
   }
 
   async function chooseWinner(winnerId: string) {
-    if (!triage) {
+    if (!triage || triage.pair === null || isSaving) {
       return;
     }
 
     const next = advanceTriage(triage.issues, triage.pair, winnerId);
 
     if (next.nextPair === null) {
+      setTriage({ issues: next.issues, pair: null });
       await persistCompletedTriage(next.issues);
       return;
     }
@@ -181,7 +182,12 @@ export default function App() {
             selectedCount={selectedIds.size}
           />
         ) : triage ? (
-          <TriageView isSaving={isSaving} onChooseWinner={chooseWinner} session={triage} />
+          <TriageView
+            isSaving={isSaving}
+            onChooseWinner={chooseWinner}
+            onRetrySave={persistCompletedTriage}
+            session={triage}
+          />
         ) : null}
       </section>
 
@@ -345,14 +351,54 @@ function IssueRow({
 function TriageView({
   isSaving,
   onChooseWinner,
+  onRetrySave,
   session
 }: {
   isSaving: boolean;
   onChooseWinner: (issueId: string) => void;
+  onRetrySave: (issues: TriageIssue[]) => void;
   session: TriageSession;
 }) {
-  const [left, right] = session.pair;
   const comparedCount = session.issues.filter((issue) => issue.triaged_at !== null).length;
+
+  if (session.pair === null) {
+    return (
+      <section className="grid flex-1 content-center gap-5 py-5">
+        <div className="border-4 border-ink bg-volt p-4 shadow-brutal">
+          <p className="font-display text-4xl uppercase leading-none">Triage complete</p>
+          <p className="mt-2 font-bold">
+            Final priority scores are locked for this selected set.
+          </p>
+        </div>
+
+        <div className="border-4 border-ink bg-white p-5 shadow-brutal">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 font-bold">
+              <CircleDot className="h-5 w-5" aria-hidden="true" />
+              {comparedCount} of {session.issues.length} selected issues have been compared
+            </div>
+            {isSaving ? (
+              <div className="flex items-center gap-2 font-bold">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                Saving triage
+              </div>
+            ) : (
+              <button
+                className="button-primary"
+                onClick={() => onRetrySave(session.issues)}
+                type="button"
+              >
+                <Loader2 className="h-5 w-5" aria-hidden="true" />
+                Retry save
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const [left, right] = session.pair;
 
   return (
     <section className="grid flex-1 content-center gap-5 py-5">
@@ -518,5 +564,8 @@ function toTriageIssue(issue: Issue): TriageIssue {
 function compareIssues(a: Issue, b: Issue) {
   const scoreCompare = b.score - a.score;
   const createdCompare = a.created_at.localeCompare(b.created_at);
-  return scoreCompare === 0 ? createdCompare : scoreCompare;
+  if (scoreCompare !== 0) {
+    return scoreCompare;
+  }
+  return createdCompare === 0 ? a.id.localeCompare(b.id) : createdCompare;
 }

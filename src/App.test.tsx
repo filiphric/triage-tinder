@@ -118,6 +118,73 @@ describe("App", () => {
     expect(screen.getByText("Fix checkout")).toBeInTheDocument();
   });
 
+  it("keeps completed triage locked and retryable when saving fails", async () => {
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse(baseIssues.slice(0, 2)))
+      .mockResolvedValueOnce(
+        jsonResponse({ error: "Duplicate final scores" }, { ok: false, status: 400 })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([
+          { ...baseIssues[0], score: 1, triaged_at: "2026-01-04T00:00:00.000Z" },
+          { ...baseIssues[1], score: 0, triaged_at: "2026-01-04T00:00:00.000Z" }
+        ])
+      );
+
+    render(<App />);
+    await screen.findByText("Fix checkout");
+
+    fireEvent.click(screen.getByLabelText("Select Fix checkout for triage"));
+    fireEvent.click(screen.getByLabelText("Select Improve search for triage"));
+    fireEvent.click(screen.getByRole("button", { name: /start triage/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Fix checkout/i }));
+
+    expect(await screen.findByText("Duplicate final scores")).toBeInTheDocument();
+    expect(screen.getByText("Triage complete")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Fix checkout/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /retry save/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+    });
+    expect(await screen.findByText("0 selected")).toBeInTheDocument();
+  });
+
+  it("sorts newly created issues with the same timestamp by id", async () => {
+    const existingIssue = {
+      ...baseIssues[0],
+      id: "b",
+      title: "Existing issue",
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z"
+    };
+    const createdIssue = {
+      ...baseIssues[1],
+      id: "a",
+      title: "Created issue",
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z"
+    };
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse([existingIssue]))
+      .mockResolvedValueOnce(jsonResponse(createdIssue));
+
+    render(<App />);
+    await screen.findByText("Existing issue");
+
+    fireEvent.click(screen.getByRole("button", { name: /new issue/i }));
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Created issue" } });
+    fireEvent.click(screen.getByRole("button", { name: /^create$/i }));
+
+    await screen.findByText("Created issue");
+
+    const issueTitles = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+    expect(issueTitles).toEqual(["Created issue", "Existing issue"]);
+  });
+
   it("does not warn when a completed triage leaves an issue at score zero", async () => {
     mockFetch.mockResolvedValueOnce(
       jsonResponse([
