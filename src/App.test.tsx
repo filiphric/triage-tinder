@@ -52,7 +52,7 @@ describe("App", () => {
     await screen.findByText("No issues yet");
 
     fireEvent.click(screen.getByRole("button", { name: /new issue/i }));
-    fireEvent.click(screen.getByRole("button", { name: /^create$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^create$/i }));
 
     expect(await screen.findByText("Title is required")).toBeInTheDocument();
     expect(mockFetch).toHaveBeenCalledTimes(1);

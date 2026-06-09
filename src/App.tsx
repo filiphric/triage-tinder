@@ -1,11 +1,16 @@
 import { Plus, Scale, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { commitTriageScores, listIssues } from "./api";
-import { CreateIssueModal } from "./components/CreateIssueModal";
 import { IssueList } from "./components/IssueList";
 import { TriageView, type TriageSession } from "./components/TriageView";
 import { advanceTriage, getNextTriagePair, type TriageIssue } from "./lib/triage";
 import type { Issue } from "./types";
+
+const CreateIssueModal = lazy(() =>
+  import("./components/CreateIssueModal").then((module) => ({
+    default: module.CreateIssueModal
+  }))
+);
 
 type View = { kind: "list" } | { kind: "triage"; session: TriageSession };
 
@@ -163,13 +168,15 @@ export default function App() {
       </section>
 
       {isCreateOpen ? (
-        <CreateIssueModal
-          onClose={() => setIsCreateOpen(false)}
-          onCreated={(issue) => {
-            setIssues((current) => [issue, ...current].sort(compareIssues));
-            setIsCreateOpen(false);
-          }}
-        />
+        <Suspense fallback={null}>
+          <CreateIssueModal
+            onClose={() => setIsCreateOpen(false)}
+            onCreated={(issue) => {
+              setIssues((current) => [issue, ...current].sort(compareIssues));
+              setIsCreateOpen(false);
+            }}
+          />
+        </Suspense>
       ) : null}
     </main>
   );
