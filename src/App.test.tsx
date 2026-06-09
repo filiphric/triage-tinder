@@ -73,6 +73,33 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /start triage/i })).toBeInTheDocument();
   });
 
+  it("selects and deselects every listed issue with the bulk selection control", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse(baseIssues));
+
+    render(<App />);
+    await screen.findByText("Fix checkout");
+
+    expect(screen.getByText("Pick issue")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /select all/i }));
+
+    for (const issue of baseIssues) {
+      expect(screen.getByLabelText(`Select ${issue.title} for triage`)).toBeChecked();
+    }
+    expect(screen.getByText("3 selected")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /start triage/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /deselect/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /deselect/i }));
+
+    for (const issue of baseIssues) {
+      expect(screen.getByLabelText(`Select ${issue.title} for triage`)).not.toBeChecked();
+    }
+    expect(screen.getByText("0 selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /start triage/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /select all/i })).toBeInTheDocument();
+  });
+
   it("clicking a winner advances to the next tied comparison", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(baseIssues));
 
